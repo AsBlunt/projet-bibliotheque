@@ -2,7 +2,9 @@
 require_once '../config/database.php';
 $db = new Database();
 $connexion = $db->getConnexion();
+
 $recherche = isset($_GET['search']) ? trim($_GET['search']) : '';
+
 if (!empty($recherche)) {
     $requete = "SELECT id, titre, auteur, categorie, disponible FROM livres 
                 WHERE titre LIKE :recherche OR auteur LIKE :recherche";
@@ -13,61 +15,60 @@ if (!empty($recherche)) {
     $stmt = $connexion->prepare($requete);
     $stmt->execute();
 }
+
 $livres = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 require_once '../templates/header.php';
 ?>
-<a href="ajouter.php" style="display: inline-block; margin-bottom: 20px; padding: 10px 15px; background-color: #5cb85c; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">
-    + Ajouter un nouveau livre
-</a>
-<h1>Catalogue des livres</h1>
-<form action="catalogue.php" method="GET" style="margin-bottom: 20px;">
-    <input type="text"
-        name="search"
-        value="<?= htmlspecialchars($recherche) ?>"
-        placeholder="Rechercher par titre ou auteur..."
-        style="padding: 8px; width: 300px; border: 1px solid #ddd; border-radius: 4px;">
 
-    <button type="submit" style="padding: 8px 15px; background-color: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer;">
-        Rechercher
-    </button>
-    <?php if (!empty($recherche)): ?>
-        <a href="catalogue.php" style="margin-left: 10px; color: #666; text-decoration: none;">Effacer</a>
-    <?php endif; ?>
-</form>
-<?php if (empty($livres)): ?>
-    <p style="color: #d9534f; font-weight: bold; background-color: #f2dede; padding: 15px; border-radius: 4px;">
-        Aucun résultat trouvé pour "<?= htmlspecialchars($recherche) ?>".
-    </p>
-<?php else: ?>
-    <table>
-        <thead>
-            <tr>
-                <th>Titre</th>
-                <th>Auteur</th>
-                <th>Catégorie</th>
-                <th>Statut</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
+<div class="hero-section">
+    <div class="hero-left">
+        <h1>Bibliothèque</h1>
+        <p>Découvrez notre collection de livres, consultez leur disponibilité en temps réel et gérez facilement le catalogue de la bibliothèque.</p>
+        <div>
+            <a href="ajouter.php" class="btn btn-amber">+ Ajouter un livre</a>
+        </div>
+    </div>
+    <div class="hero-right">
+        <div style="width:70%; height:15px; background:rgba(255,255,255,0.1); border-radius:10px; position:absolute; top:35%;"></div>
+        <div style="width:50%; height:15px; background:rgba(255,255,255,0.1); border-radius:10px; position:absolute; top:55%;"></div>
+    </div>
+</div>
+
+<div class="main-content">
+
+    <form action="catalogue.php" method="GET" class="search-container">
+        <input type="text" name="search" value="<?= htmlspecialchars($recherche) ?>" class="search-input" placeholder="Rechercher par titre ou auteur...">
+        <button type="submit" class="btn btn-amber" style="padding: 10px 22px;">Rechercher</button>
+        <?php if (!empty($recherche)): ?>
+            <a href="catalogue.php" class="btn" style="background:#efeae4; color:var(--text-forest); padding: 10px 15px;">X</a>
+        <?php endif; ?>
+    </form>
+
+    <?php if (empty($livres)): ?>
+        <div class="alert alert-danger">Aucun livre ne correspond à votre recherche "<?= htmlspecialchars($recherche) ?>".</div>
+    <?php else: ?>
+        <div class="books-grid">
             <?php foreach ($livres as $livre): ?>
-                <tr>
-                    <td><?= htmlspecialchars($livre['titre']) ?></td>
-                    <td><?= htmlspecialchars($livre['auteur']) ?></td>
-                    <td><?= htmlspecialchars($livre['categorie']) ?></td>
-                    <td>
+                <div class="book-card">
+                    <div class="book-category"><?= htmlspecialchars($livre['categorie'] ?: 'Général') ?></div>
+                    <div class="book-title"><?= htmlspecialchars($livre['titre']) ?></div>
+                    <div class="book-author">par <?= htmlspecialchars($livre['auteur']) ?></div>
+
+                    <div class="book-footer">
                         <?php if ($livre['disponible']): ?>
-                            <span class="disponible">Disponible</span>
+                            <span class="badge badge-success">Disponible</span>
                         <?php else: ?>
-                            <span class="indisponible">Emprunté</span>
+                            <span class="badge badge-danger">Emprunté</span>
                         <?php endif; ?>
-                    </td>
-                    <td>
-                        <a href="livre.php?id=<?= $livre['id'] ?>">Voir les détails</a>
-                    </td>
-                </tr>
+
+                        <a href="livre.php?id=<?= $livre['id'] ?>" class="link-details">Détails →</a>
+                    </div>
+                </div>
             <?php endforeach; ?>
-        </tbody>
-    </table>
-<?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+</div>
+
 <?php require_once '../templates/footer.php'; ?>

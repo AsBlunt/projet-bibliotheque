@@ -2,37 +2,52 @@
 require_once '../config/database.php';
 $db = new Database();
 $connexion = $db->getConnexion();
-$livre = false;
+
+$livre = null;
 if (isset($_GET['id'])) {
-    $id = $_GET['id'];
+    $id = (int)$_GET['id'];
     $requete = "SELECT * FROM livres WHERE id = :id";
     $stmt = $connexion->prepare($requete);
     $stmt->execute(['id' => $id]);
     $livre = $stmt->fetch(PDO::FETCH_ASSOC);
 }
-require_once '../templates/header.php';
 
+require_once '../templates/header.php';
 ?>
-<h1>Détails du livre</h1>
-<?php if ($livre): ?>
-    <div class="details-box">
-        <h2><?= htmlspecialchars($livre['titre']) ?></h2>
-        <p><strong>Auteur :</strong> <?= htmlspecialchars($livre['auteur']) ?></p>
-        <p><strong>Catégorie :</strong> <?= htmlspecialchars($livre['categorie']) ?></p>
-        <p><strong>ISBN :</strong> <?= htmlspecialchars($livre['isbn'] ?? 'Non renseigné') ?></p>
-        <p><strong>Année :</strong> <?= htmlspecialchars($livre['annee'] ?? 'Non renseignée') ?></p>
-        <p><strong>Résumé :</strong></p>
-        <p><?= nl2br(htmlspecialchars($livre['resume'] ?? 'Aucun résumé disponible.')) ?></p>
-        <p><strong>Statut :</strong>
-            <?php if ($livre['disponible']): ?>
-                <span class="disponible">Disponible en rayon</span>
-            <?php else: ?>
-                <span class="indisponible">Actuellement emprunté</span>
-            <?php endif; ?>
-        </p>
-    </div>
-<?php else: ?>
-    <p style="color: red; font-weight: bold;">Désolé, ce livre n'existe pas ou a été supprimé.</p>
-<?php endif; ?>
-<a href="catalogue.php" class="btn-retour">← Retour au catalogue</a>
+
+<div class="main-content">
+    <h1 style="margin-bottom: 30px;">Détails du livre</h1>
+
+    <?php if ($livre): ?>
+        <div class="book-card" style="max-width: 600px; padding: 40px; margin-bottom: 30px;">
+            <div class="book-category"><?= htmlspecialchars($livre['categorie'] ?: 'Général') ?></div>
+            <h2 class="book-title" style="font-size: 2rem; margin-bottom: 15px;"><?= htmlspecialchars($livre['titre']) ?></h2>
+            <div class="book-author" style="font-size: 1.1rem; margin-bottom: 25px;">par <strong><?= htmlspecialchars($livre['auteur']) ?></strong></div>
+            
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; color: var(--text-muted);">
+                <div><strong>ISBN :</strong> <?= htmlspecialchars($livre['isbn'] ?? 'Non renseigné') ?></div>
+                <div><strong>Année de publication :</strong> <?= htmlspecialchars($livre['annee'] ?? 'Non renseignée') ?></div>
+                <div>
+                    <strong>Résumé :</strong>
+                    <p style="margin-top: 8px; line-height: 1.6; color: var(--text-forest);"><?= nl2br(htmlspecialchars($livre['resume'] ?? 'Aucun résumé.')) ?></p>
+                </div>
+            </div>
+
+            <div style="padding-top: 20px; border-top: 1px solid #efeae4;">
+                <strong>Statut :</strong> 
+                <?php if ($livre['disponible']): ?>
+                    <span class="badge badge-success">Disponible</span>
+                <?php else: ?>
+                    <span class="badge badge-danger">Emprunté</span>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php else: ?>
+        <div class="alert alert-danger" style="max-width: 600px;">Désolé, ce livre n'existe pas.</div>
+    <?php endif; ?>
+
+    <br>
+    <a href="catalogue.php" class="link-details" style="font-size: 1.1rem;">← Retour au catalogue</a>
+</div>
+
 <?php require_once '../templates/footer.php'; ?>

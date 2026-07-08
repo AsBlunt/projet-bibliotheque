@@ -2,117 +2,105 @@
 require_once '../config/database.php';
 $db = new Database();
 $connexion = $db->getConnexion();
-$erreurs = [];
-$succes = "";
-$titre = $auteur = $categorie = $isbn = $annee = $resume = "";
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $titre = trim($_POST['titre']);
-    $auteur = trim($_POST['auteur']);
-    $categorie = trim($_POST['categorie']);
-    $isbn = trim($_POST['isbn']);
-    $annee = trim($_POST['annee']);
-    $resume = trim($_POST['resume']);
-    if (empty($titre)) {
-        $erreurs[] = "Le titre du livre est obligatoire.";
-    }
-    if (empty($auteur)) {
-        $erreurs[] = "L'auteur du livre est obligatoire.";
-    }
-    if (empty($isbn)) {
-        $erreurs[] = "Le code ISBN est obligatoire.";
-    }
-    if (!empty($annee) && (!is_numeric($annee) || $annee < 0 || $annee > date('Y'))) {
-        $erreurs[] = "L'année de publication n'est pas valide.";
-    }
-    if (!empty($isbn)) {
-        $reqCheck = "SELECT COUNT(*) FROM livres WHERE isbn = :isbn";
-        $stmtCheck = $connexion->prepare($reqCheck);
-        $stmtCheck->execute(['isbn' => $isbn]);
-        if ($stmtCheck->fetchColumn() > 0) {
-            $erreurs[] = "Un livre avec cet ISBN existe déjà dans le catalogue.";
-        }
-    }
-    if (empty($erreurs)) {
-        $reqInsert = "INSERT INTO livres (titre, auteur, categorie, isbn, annee, resume, disponible) 
-                      VALUES (:titre, :auteur, :categorie, :isbn, :annee, :resume, 1)";
-        $stmtInsert = $connexion->prepare($reqInsert);
-        $execution = $stmtInsert->execute([
-            'titre' => $titre,
-            'auteur' => $auteur,
-            'categorie' => $categorie,
-            'isbn' => $isbn,
-            'annee' => empty($annee) ? null : $annee,
-            'resume' => empty($resume) ? null : $resume
-        ]);
 
-        if ($execution) {
-            $succes = "Le livre « " . htmlspecialchars($titre) . " » a bien été ajouté au catalogue !";
-            $titre = $auteur = $categorie = $isbn = $annee = $resume = "";
-        } else {
-            $erreurs[] = "Une erreur est survenue lors de l'enregistrement.";
+$titre = $auteur = $isbn = $categorie = $annee = $resume = '';
+$erreurs = [];
+$succes = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $titre = isset($_POST['titre']) ? trim($_POST['titre']) : '';
+    $auteur = isset($_POST['auteur']) ? trim($_POST['auteur']) : '';
+    $isbn = isset($_POST['isbn']) ? trim($_POST['isbn']) : '';
+    $categorie = isset($_POST['categorie']) ? trim($_POST['categorie']) : '';
+    $annee = isset($_POST['annee']) ? trim($_POST['annee']) : '';
+    $resume = isset($_POST['resume']) ? trim($_POST['resume']) : '';
+
+    if (empty($titre)) $erreurs[] = "Le titre est obligatoire.";
+    if (empty($auteur)) $erreurs[] = "L'auteur est obligatoire.";
+    if (empty($isbn)) $erreurs[] = "L'ISBN est obligatoire.";
+
+    if (empty($erreurs)) {
+        $requete = "INSERT INTO livres (titre, auteur, isbn, categorie, annee, resume, disponible) 
+                    VALUES (:titre, :auteur, :isbn, :categorie, :annee, :resume, 1)";
+        $stmt = $connexion->prepare($requete);
+
+        try {
+            $stmt->execute([
+                'titre' => $titre,
+                'auteur' => $auteur,
+                'isbn' => $isbn,
+                'categorie' => $categorie,
+                'annee' => !empty($annee) ? $annee : null,
+                'resume' => !empty($resume) ? $resume : null
+            ]);
+            $succes = "Le livre a été ajouté avec succès !";
+            $titre = $auteur = $isbn = $categorie = $annee = $resume = '';
+        } catch (PDOException $e) {
+            $erreurs[] = "Erreur lors de l'ajout : " . $e->getMessage();
         }
     }
 }
 
 require_once '../templates/header.php';
 ?>
-<div style="max-width: 600px; margin: 0 auto;">
-    <h1>Ajouter un nouveau livre</h1>
-    <?php if (!empty($erreurs)): ?>
-        <div style="background-color: #f2dede; color: #a94442; padding: 10px; border-radius: 4px; margin-bottom: 20px;">
-            <ul style="margin: 0; padding-left: 20px;">
-                <?php foreach ($erreurs as $erreur): ?>
-                    <li><?= htmlspecialchars($erreur) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
-    <?php if (!empty($succes)): ?>
-        <div style="background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px; margin-bottom: 20px; font-weight: bold;">
-            <?= $succes ?>
-        </div>
-    <?php endif; ?>
-    <form action="ajouter.php" method="POST" style="background: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 5px;">
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">Titre *</label>
-            <input type="text" name="titre" value="<?= htmlspecialchars($titre) ?>" style="width: 100%; padding: 8px; box-sizing: border-box;">
-        </div>
+<div class="main-content">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <h1 style="margin-bottom: 30px;">Ajouter un nouveau livre</h1>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">Auteur *</label>
-            <input type="text" name="auteur" value="<?= htmlspecialchars($auteur) ?>" style="width: 100%; padding: 8px; box-sizing: border-box;">
-        </div>
+        <?php if (!empty($erreurs)): ?>
+            <div class="alert alert-danger">
+                <ul style="margin: 0; padding-left: 20px;">
+                    <?php foreach ($erreurs as $erreur): ?>
+                        <li><?= htmlspecialchars($erreur) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">ISBN *</label>
-            <input type="text" name="isbn" value="<?= htmlspecialchars($isbn) ?>" style="width: 100%; padding: 8px; box-sizing: border-box;">
-        </div>
+        <?php if (!empty($succes)): ?>
+            <div class="alert" style="background-color: #e2f3ee; color: #1b3d33; border: 1px solid #bce1d5;">
+                <?= $succes ?>
+            </div>
+        <?php endif; ?>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">Catégorie</label>
-            <input type="text" name="categorie" value="<?= htmlspecialchars($categorie) ?>" style="width: 100%; padding: 8px; box-sizing: border-box;">
-        </div>
+        <form action="ajouter.php" method="POST" class="book-card" style="gap: 15px;">
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">Titre *</label>
+                <input type="text" name="titre" value="<?= htmlspecialchars($titre) ?>" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest);" required>
+            </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">Année de publication</label>
-            <input type="number" name="annee" value="<?= htmlspecialchars($annee) ?>" style="width: 100%; padding: 8px; box-sizing: border-box;">
-        </div>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">Auteur *</label>
+                <input type="text" name="auteur" value="<?= htmlspecialchars($auteur) ?>" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest);" required>
+            </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:bold; margin-bottom:5px;">Résumé</label>
-            <textarea name="resume" rows="5" style="width: 100%; padding: 8px; box-sizing: border-box;"><?= htmlspecialchars($resume) ?></textarea>
-        </div>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">ISBN *</label>
+                <input type="text" name="isbn" value="<?= htmlspecialchars($isbn) ?>" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest);" required>
+            </div>
 
-        <p style="font-size: 0.9em; color: #666;">* Champs obligatoires</p>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">Catégorie</label>
+                <input type="text" name="categorie" value="<?= htmlspecialchars($categorie) ?>" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest);">
+            </div>
 
-        <button type="submit" style="padding: 10px 20px; background-color: #5cb85c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1em;">
-            Ajouter le livre
-        </button>
-    </form>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">Année de publication</label>
+                <input type="number" name="annee" value="<?= htmlspecialchars($annee) ?>" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest);">
+            </div>
 
-    <br>
-    <a href="catalogue.php" style="text-decoration: none; color: #0066cc;">← Retour au catalogue</a>
+            <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px;">
+                <label style="font-weight: 600; font-size: 0.95rem;">Résumé</label>
+                <textarea name="resume" rows="4" style="padding: 12px; border: 1px solid #efeae4; border-radius: 8px; background: var(--bg-cream); outline: none; font-size: 1rem; color: var(--text-forest); resize: vertical;"><?= htmlspecialchars($resume) ?></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-amber" style="width: 100%;">Enregistrer le livre</button>
+        </form>
+
+        <br>
+        <a href="catalogue.php" class="link-details" style="font-size: 1.1rem;">← Retour au catalogue</a>
+    </div>
 </div>
 
 <?php require_once '../templates/footer.php'; ?>
