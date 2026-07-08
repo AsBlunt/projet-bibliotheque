@@ -224,3 +224,74 @@ body {
     font-weight: 500;
 }
 .alert-danger { background-color: #fee2e2; color: #991b1b; }
+
+.alert {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    z-index: 9999;
+    min-width: 280px;
+    max-width: 400px;
+    padding: 16px 20px;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    margin: 0; 
+    
+    animation: slideInToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes slideInToast {
+    from {
+        transform: translateX(120%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.book-card {
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.book-card:hover {
+    transform: translateY(-6px); 
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1); 
+}
+
+.book-card img {
+    transition: transform 0.3s ease;
+}
+.book-card:hover img {
+    transform: scale(1.02);
+}
+
+.search-input {
+    transition: all 0.3s ease;
+    outline: none; 
+}
+
+.search-input:focus {
+    border-color: #d97706; 
+    box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.15); 
+    transform: scale(1.01); 
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #efeae4; 
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d97706; 
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #b45309; 
+}
