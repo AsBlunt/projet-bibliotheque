@@ -2,11 +2,11 @@
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'bibliotheque');
 define('DB_USER', 'root');
-define('DB_PASSWORD', ''); 
+define('DB_PASSWORD', '');
 
 class Database
 {
-    private $connexion;
+    private ?PDO $connexion = null;
     public function getConnexion()
     {
         $this->connexion = null;
@@ -23,4 +23,3 @@ class Database
         return $this->connexion;
     }
 }
-?>
