@@ -51,17 +51,29 @@ require_once '../templates/header.php';
         <div class="books-grid">
             <?php foreach ($livres as $livre): ?>
                 <div class="book-card">
+                    
+                    <?php 
+                    $chemin_image = "../assets/images/" . $livre['id'] . ".jpg"; 
+                    if (file_exists($chemin_image)): 
+                    ?>
+                        <img src="<?= $chemin_image ?>" alt="Couverture" style="width: 100%; height: 260px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">
+                    <?php else: ?>
+                        <div style="width: 100%; height: 260px; background: #efeae4; border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-weight: 500; font-size: 0.9rem;">
+                            Aucune couverture (<?= $livre['id'] ?>.jpg)
+                        </div>
+                    <?php endif; ?>
+
                     <div class="book-category"><?= htmlspecialchars($livre['categorie'] ?: 'Général') ?></div>
                     <div class="book-title"><?= htmlspecialchars($livre['titre']) ?></div>
                     <div class="book-author">par <?= htmlspecialchars($livre['auteur']) ?></div>
-
+                    
                     <div class="book-footer">
                         <?php if ($livre['disponible']): ?>
                             <span class="badge badge-success">Disponible</span>
                         <?php else: ?>
                             <span class="badge badge-danger">Emprunté</span>
                         <?php endif; ?>
-
+                        
                         <a href="livre.php?id=<?= $livre['id'] ?>" class="link-details">Détails →</a>
                     </div>
                 </div>
